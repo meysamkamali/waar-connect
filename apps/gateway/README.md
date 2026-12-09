@@ -215,6 +215,19 @@ fitting into the output's size plus NDI's own encoding is nearly all of it. So t
 sets the capacity**, far more than a graphics card does. Benchmark tables did not predict any of
 this: they put the E5620 40% behind the E5-2680 v2 per core, and the two measured the same.
 
+**Where a slot spends it** (Core i3-2120, a 720p H.264 guest decoded on the card, 1080i50 out, 0.79 of
+a core in all, measured thread by thread on 2026-12-09): NDI's own encoding 0.40 (0.30 inside the send
+call, 0.11 for the preview stream NDI makes beside every source), the fitting from 720p to 1080
+0.08 (3.4 ms a frame with libyuv), and the rest in receiving the guest and moving frames through
+Node. So fitting on the graphics card could save at most that 0.08, less the upload and download of
+every frame: not worth building. What lowers a slot's cost is fewer pixels for NDI to encode.
+
+**Return feeds.** A return from a full 1080 NDI source costs 1.25 to 1.37 of a core on that machine
+at 540p out, and 0.28 to 0.35 at 360p, where the gateway takes the sender's small preview stream
+instead of the full one. A faster source is sent at its rate divided by a whole number that fits
+`RETURN_MAX_FPS` (50 becomes 25, 60 becomes 30), so the motion stays even; an interlaced sender's
+preview stream carries one picture per field, 50 a second, and goes out as one field per frame.
+
 **A graphics card.** With an NVIDIA card and its driver in the machine, the library the gateway
 uses (`@livekit/rtc-node`) takes it by itself: it decodes H.264 and H.265 guests on the card and
 encodes on it (seen with `nvidia-smi`: decode and encode load, one process per slot on the card,
