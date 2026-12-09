@@ -391,7 +391,11 @@ export class Ndi {
       timecode: 'int64_t',
       p_data: 'void *',
       line_stride_in_bytes: 'int',
-      p_metadata: 'const char *',
+      // A pointer, not a string: a received frame is handed back to NDI to free, and NDI frees this
+      // text too. As 'const char *' koffi would hand back a copy of the text, and NDI would free
+      // memory it never allocated ("free(): invalid pointer", the worker gone at the first frame of
+      // any sender that attaches metadata to its frames; seen 2026-12-09 with "INGEST01 (CH 1 FULL)").
+      p_metadata: 'void *',
       timestamp: 'int64_t',
     });
     koffi.struct('NDIlib_audio_frame_v3_t', {
@@ -402,7 +406,7 @@ export class Ndi {
       FourCC: 'uint32_t',
       p_data: 'void *',
       channel_stride_in_bytes: 'int',
-      p_metadata: 'const char *',
+      p_metadata: 'void *', // a pointer for the same reason as in the video frame
       timestamp: 'int64_t',
     });
     koffi.struct('NDIlib_metadata_frame_t', { length: 'int', timecode: 'int64_t', p_data: 'void *' });
