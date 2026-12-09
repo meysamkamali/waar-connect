@@ -193,6 +193,25 @@ Measured before the move (2026-11-17, a 720p test guest fitted into 1080i50, a r
 one slot costs 0.83 of a core on the E5620 server and 0.87 on the VM (E5-2680 v2), although
 benchmark tables put the E5620 about 40% behind per core.
 
+## The server since 2026-12-09
+
+The Supermicro left the network around 2026-11-23 and was replaced by a small PC, installed fresh
+on 2026-12-09 with the three installers (`SKIP_FIREWALL=1`) and an empty database:
+
+| | |
+|---|---|
+| Machine | Gigabyte B75M-D3H, Core i3-2120 (2 cores, 4 threads, AVX without AVX2), 8 GB, 56 GB SSD, Ubuntu 24.04 |
+| Graphics card | Quadro P2000, driver 580 (the last branch for this card generation): `nvidia-headless-580 nvidia-utils-580 libnvidia-encode-580 libnvidia-decode-580` with `linux-headers-generic` (DKMS), then one reboot |
+| Addresses | `enp3s0`: 10.0.0.41 (the router forwards the public ports to it) and 10.0.0.43 as a second address, because the station DNS still answers the names with it. 10.0.0.41 must stay first: it is then the server's source address. `/etc/netplan/90-waar-connect-address.yaml` |
+| Not there | No port on the NDI network 10.100.1.0/24 (one network port only); no certificate copy from aaPanel yet (see "Moving to another server", Afterwards); the firewall is turned on by hand with `firewall.sh` |
+| SSH from the development PC | `-o HostKeyAlias=waar-connect-pc2`: the address 10.0.0.41 has had three machines |
+
+What it carries, measured with test guests whose senders ran on the same PC (so the real room is
+larger): 1080i50 output, 2 slots at a full 25 frames a second and 3 slots at 24.7; 720p25 output,
+4 slots at 24.6 with the PC nearly full of the test's own senders. For four guests at once on this
+PC the studios' NDI output is set to 720p25; at 1080i50 it is a two-guest machine. See the cost
+table in `apps/gateway/README.md`.
+
 ## Updating the app
 
 From the development PC (the API, web and gateway build together; `.env` files stay on the VM):

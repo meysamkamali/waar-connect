@@ -197,6 +197,31 @@ lists what is announced.
 **Cost**, measured on the station's server (2026-11-12, a 720p guest at 25 a second): 0.7 of a core
 per slot fitted into 1080i50, 0.4 passed on as 720p; an empty slot next to nothing.
 
+Measured again with a test guest (720p at 25 a second) on three machines. The cost per slot is CPU
+time of the slot's process; "a core" is one thread of that machine.
+
+| Machine | Guest's codec | NDI output | Cores per slot |
+|---|---|---|---|
+| VM, Xeon E5-2680 v2 (2026-11-17) | VP8, decoded on the CPU | 1080i50 | 0.87 |
+| Supermicro, 2x Xeon E5620 (2026-11-17) | VP8, decoded on the CPU | 1080i50 | 0.83 |
+| Core i3-2120 + Quadro P2000 (2026-12-09) | VP8, decoded on the CPU | 1080i50 | 0.81 |
+| same | H.264, decoded on the card | 1080i50 | 0.76 |
+| same | H.265, decoded on the card | 1080i50 | 0.75 |
+| same | H.264, decoded on the card | 1080p25 | 0.64 |
+| same | H.264, decoded on the card | 720p25 (fixed, or as the guest sends) | 0.36 |
+
+What that says: decoding is a small part of a slot (the card saves about 0.05 of a core), and the
+fitting into the output's size plus NDI's own encoding is nearly all of it. So the **output format
+sets the capacity**, far more than a graphics card does. Benchmark tables did not predict any of
+this: they put the E5620 40% behind the E5-2680 v2 per core, and the two measured the same.
+
+**A graphics card.** With an NVIDIA card and its driver in the machine, the library the gateway
+uses (`@livekit/rtc-node`) takes it by itself: it decodes H.264 and H.265 guests on the card and
+encodes on it (seen with `nvidia-smi`: decode and encode load, one process per slot on the card,
+about 110 to 220 MB of the card's memory each). Nothing is set in the gateway. VP8, VP9 and AV1
+guests are still decoded on the CPU. Without a card the library has no H.265 decoder at all, so an
+H.265 guest gives no picture. NDI's encoding and the fitting never use the card.
+
 The sources are announced on the station's NDI network with the VM's address there. A receiver
 running on the VM itself (a test) must connect over one of the VM's real addresses: discovery on
 the machine can hand out the public address the VM keeps on `lo` for the TURN hairpin, and over
