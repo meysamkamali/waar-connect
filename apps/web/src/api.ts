@@ -222,7 +222,7 @@ export const listCues = () => call<{ cues: Cue[] }>('GET', '/cues');
 export const saveCues = (cues: Cue[]) => call<{ cues: Cue[] }>('PUT', '/cues', { cues });
 export const setDiscovery = (extraIps: string[]) => call<{ extraIps: string[] }>('PUT', '/gateway/discovery', { extraIps });
 
-/** Temporary, test phase: the VM's CPU and memory for the staff top bar. */
+/** Temporary, test phase: the server's CPU, memory and graphics card for the staff top bar. */
 export interface SystemLoad {
   at: number;
   cpuPct: number;
@@ -230,5 +230,7 @@ export interface SystemLoad {
   load1: number;
   memUsedMb: number;
   memTotalMb: number;
+  /** The server's graphics card; null or absent when it has none. `pct` is its busiest engine. */
+  gpu?: { name: string; pct: number; gpuPct: number; decPct: number; encPct: number; memUsedMb: number; memTotalMb: number; tempC: number | null } | null;
 }
 export const systemLoad = () => call<SystemLoad>('GET', '/system');

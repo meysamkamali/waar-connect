@@ -15,7 +15,24 @@ const PAGES: readonly { page: StaffPage; href: string; label: string; icon: Icon
   { page: 'station', href: '/app/admin/station', label: 'This station', icon: 'monitor', admin: true },
 ];
 
-/** Temporary, test phase: the server's CPU and memory, so the gateway's cost can be watched from any staff page. */
+/** One load meter of the top bar: a short label, a bar and the percentage; green, then amber from 60 %, red from 80 %. */
+function Meter({ label, name, pct, tip }: { label: string; name: string; pct: number; tip: string }) {
+  const tone = pct >= 80 ? 'bad' : pct >= 60 ? 'warn' : '';
+  return (
+    <span class={`nav-load ${tone} tip tip-end tip-below`} data-tip={tip} role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+      <span>{label}</span>
+      <span class="nav-load-bar">
+        <i style={{ width: `${Math.min(100, pct)}%` }} />
+      </span>
+      <b>{pct}%</b>
+    </span>
+  );
+}
+
+/**
+ * Temporary, test phase: the server's CPU and memory, and its graphics card when it has one, so the
+ * gateway's cost can be watched from any staff page.
+ */
 function ServerLoad() {
   const [load, setLoad] = useState<SystemLoad | null>(null);
   useEffect(() => {
@@ -25,22 +42,23 @@ function ServerLoad() {
     return () => clearInterval(timer);
   }, []);
   if (!load) return null;
-  const tone = load.cpuPct >= 80 ? 'bad' : load.cpuPct >= 60 ? 'warn' : '';
+  const gpu = load.gpu;
   return (
-    <span
-      class={`nav-load ${tone} tip tip-end tip-below`}
-      data-tip={`The server right now: ${load.cpuPct} % of ${load.cores} cores (load ${load.load1.toFixed(2)}), ${(load.memUsedMb / 1024).toFixed(1)} of ${Math.round(load.memTotalMb / 1024)} GB of memory in use. Shown during the test phase.`}
-      role="meter"
-      aria-label="Server CPU"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={load.cpuPct}
-    >
-      <span>CPU</span>
-      <span class="nav-load-bar">
-        <i style={{ width: `${Math.min(100, load.cpuPct)}%` }} />
-      </span>
-      <b>{load.cpuPct}%</b>
+    <span class="nav-loads">
+      <Meter
+        label="CPU"
+        name="Server CPU"
+        pct={load.cpuPct}
+        tip={`The server right now: ${load.cpuPct} % of ${load.cores} cores (load ${load.load1.toFixed(2)}), ${(load.memUsedMb / 1024).toFixed(1)} of ${Math.round(load.memTotalMb / 1024)} GB of memory in use. Shown during the test phase.`}
+      />
+      {gpu && (
+        <Meter
+          label="GPU"
+          name="Server graphics card"
+          pct={gpu.pct}
+          tip={`The graphics card right now (${gpu.name}): decoding ${gpu.decPct} %, encoding ${gpu.encPct} %, graphics ${gpu.gpuPct} %; the meter shows the busiest of the three. ${(gpu.memUsedMb / 1024).toFixed(1)} of ${Math.round(gpu.memTotalMb / 1024)} GB of its memory in use${gpu.tempC === null ? '' : `, ${gpu.tempC} °C`}. Shown during the test phase.`}
+        />
+      )}
     </span>
   );
 }
