@@ -37,6 +37,7 @@ import { log } from './log.ts';
 import { Tiles, type Rotation } from './multiview.ts';
 import type { NdiSource, AudioFrameIn, Ndi, Receiver, VideoFrameIn } from './ndi.ts';
 import { ScaleBuffers, scaleBgraInto, sizeFor } from './scale.ts';
+import { evenFps } from './rate.ts';
 
 /** What the API hands out per PCR that wants a return feed. */
 export interface ReturnTarget {
@@ -218,7 +219,7 @@ export class ReturnFeed {
   }
 
   #targetFps(): number {
-    return Math.min(this.cfg.RETURN_MAX_FPS, this.#sourceFps || this.cfg.RETURN_MAX_FPS);
+    return evenFps(this.#sourceFps, this.cfg.RETURN_MAX_FPS);
   }
 
   /** Bitrate cap: the PCR's own, else the gateway's. */
@@ -317,9 +318,9 @@ export class ReturnFeed {
       });
       this.#size = { width: frame.width, height: frame.height };
     }
-    // 50 fps in, 25 out: pass every second frame. Below the cap every frame goes through. Dropped
-    // frames are never scaled.
-    const target = Math.min(this.cfg.RETURN_MAX_FPS, srcFps);
+    // 50 fps in under a cap of 30: 25 out, every second frame (a whole division, so the motion
+    // stays even). Within the cap every frame goes through. Dropped frames are never scaled.
+    const target = evenFps(srcFps, this.cfg.RETURN_MAX_FPS);
     this.#fpsAcc += target / srcFps;
     if (this.#fpsAcc < 1 - 1e-6) return;
     this.#fpsAcc -= 1;

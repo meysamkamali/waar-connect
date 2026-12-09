@@ -29,6 +29,8 @@ const schema = z.object({
   /** Bitrate cap of the program picture when a PCR sets none of its own. */
   RETURN_MAX_KBPS: z.coerce.number().int().min(200).max(8000).default(1500),
   /** A 50 fps program is sent at 25: every second frame. */
+  // The most frames a second a return feed is sent at. A faster source is divided by a whole
+  // number (50 becomes 25, 60 becomes 30), see evenFps.
   RETURN_MAX_FPS: z.coerce.number().int().min(10).max(60).default(30),
   /** 1-based NDI audio channels that carry the mix-minus; averaged into one channel for the guests. */
   RETURN_AUDIO_CHANNELS: z
